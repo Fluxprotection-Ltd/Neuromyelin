@@ -1,0 +1,12 @@
+.env
+.env.*
+secrets/
+data/
+backups/
+*.p8
+*.pem
+*.key
+*.sqlite*
+*.db
+*.log
+.DS_Store
