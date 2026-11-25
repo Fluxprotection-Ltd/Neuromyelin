@@ -1,51 +1,56 @@
 name: neuromyelin-selfhosted
 services:
   neuromyelin:
-    image: ${NEUROMYELIN_IMAGE:-ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.0.0}
+    image: ${NEUROMYELIN_IMAGE:-ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.0}
     restart: unless-stopped
     ports:
       - "127.0.0.1:8787:8787"
     environment:
+      # Copy .env.example to .env beside this file. Only named settings are passed.
+      # Passwords/keys use read-only secret files, never literal YAML values.
       SELFHOSTED_PUBLIC_URL: ${SELFHOSTED_PUBLIC_URL:-http://localhost:8787}
+      # OPTIONAL: generic mobile Memory Action alerts through the vendor relay.
+      # Set the HTTPS origin supplied for your mobile app release. No push keys.
+      SELFHOSTED_PUSH_RELAY_URL: ${SELFHOSTED_PUSH_RELAY_URL:-}
       # OPTIONAL: use an existing Ollama server (no licence required).
       # Or uncomment the ollama service and ollama_data volume below.
-      # SELFHOSTED_OLLAMA_URL: http://ollama:11434
-      # SELFHOSTED_OLLAMA_MODEL: llama3.2:1b
+      # SELFHOSTED_OLLAMA_URL: ${SELFHOSTED_OLLAMA_URL:?Set SELFHOSTED_OLLAMA_URL in .env}
+      # SELFHOSTED_OLLAMA_MODEL: ${SELFHOSTED_OLLAMA_MODEL:?Set SELFHOSTED_OLLAMA_MODEL in .env}
 
       # OPTIONAL: SFTP uploads. Enable the two matching mounts below.
       # Obtain the server host key from its administrator through a trusted channel.
-      # STORAGE_BACKEND: sftp
-      # SFTP_HOST: files.example.com
-      # SFTP_PORT: "22"
-      # SFTP_USER: neuromyelin
-      # SFTP_PATH: /uploads
+      # STORAGE_BACKEND: ${STORAGE_BACKEND:-sftp}
+      # SFTP_HOST: ${SFTP_HOST:?Set SFTP_HOST in .env}
+      # SFTP_PORT: ${SFTP_PORT:-22}
+      # SFTP_USER: ${SFTP_USER:?Set SFTP_USER in .env}
+      # SFTP_PATH: ${SFTP_PATH:-/uploads}
       # SFTP_PASSWORD_FILE: /run/secrets/sftp_password
       # SFTP_KNOWN_HOSTS_FILE: /run/secrets/sftp_known_hosts
 
       # OPTIONAL ALTERNATIVE: HTTPS S3-compatible storage (choose one backend).
-      # STORAGE_BACKEND: s3
-      # MINIO_ENDPOINT: s3.example.com:443
-      # MINIO_SECURE: "true"
-      # MINIO_BUCKET: neuromyelin
-      # MINIO_ACCESS_KEY: replace-with-access-key
+      # STORAGE_BACKEND: ${STORAGE_BACKEND:-s3}
+      # MINIO_ENDPOINT: ${MINIO_ENDPOINT:?Set MINIO_ENDPOINT in .env}
+      # MINIO_SECURE: ${MINIO_SECURE:-true}
+      # MINIO_BUCKET: ${MINIO_BUCKET:?Set MINIO_BUCKET in .env}
+      # MINIO_ACCESS_KEY_FILE: /run/secrets/s3_access_key
       # MINIO_SECRET_KEY_FILE: /run/secrets/s3_secret_key
 
       # OPTIONAL: outbound HTTP(S) proxy. No effect on SFTP/SSH or PostgreSQL.
-      # HTTP_PROXY: http://proxy.example.com:3128
-      # HTTPS_PROXY: http://proxy.example.com:3128
-      # NO_PROXY: localhost,127.0.0.1,::1,ollama,host.docker.internal
+      # HTTP_PROXY_FILE: /run/secrets/http_proxy
+      # HTTPS_PROXY_FILE: /run/secrets/https_proxy
+      # NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,::1,ollama,host.docker.internal}
       # For proxy credentials use HTTP_PROXY_FILE / HTTPS_PROXY_FILE and
       # read-only secret mounts rather than committing a credential-bearing URL.
 
       # OPTIONAL: SMTP relay (does not enable verified email changes).
-      # MAIL_PROVIDER: smtp
-      # SMTP_HOST: smtp.example.com
-      # SMTP_PORT: "587"
-      # SMTP_TLS: "true"
-      # SMTP_SSL: "false"
-      # SMTP_USER: replace-with-relay-user
+      # MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+      # SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
+      # SMTP_PORT: ${SMTP_PORT:-587}
+      # SMTP_TLS: ${SMTP_TLS:-true}
+      # SMTP_SSL: ${SMTP_SSL:-false}
+      # SMTP_USER: ${SMTP_USER:-}
       # SMTP_PASSWORD_FILE: /run/secrets/smtp_password
-      # SMTP_FROM: NeuroMyelin <no-reply@example.com>
+      # SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM in .env}
     volumes:
       - neuromyelin_data:/data
       # OPTIONAL: alternate local disk or host-mounted NAS for uploaded files.
@@ -65,6 +70,21 @@ services:
       # - type: bind
       #   source: ./secrets/s3_secret_key
       #   target: /run/secrets/s3_secret_key
+      #   read_only: true
+      #   bind: {create_host_path: false}
+      # - type: bind
+      #   source: ./secrets/s3_access_key
+      #   target: /run/secrets/s3_access_key
+      #   read_only: true
+      #   bind: {create_host_path: false}
+      # - type: bind
+      #   source: ./secrets/http_proxy
+      #   target: /run/secrets/http_proxy
+      #   read_only: true
+      #   bind: {create_host_path: false}
+      # - type: bind
+      #   source: ./secrets/https_proxy
+      #   target: /run/secrets/https_proxy
       #   read_only: true
       #   bind: {create_host_path: false}
       # - type: bind

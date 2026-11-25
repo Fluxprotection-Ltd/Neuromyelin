@@ -52,7 +52,7 @@ The customer image includes the web app, API, scheduler, database, file storage,
 **Optional: download the image first.** No GitHub login is needed. Docker selects the AMD64 or ARM64 version for your machine.
 
 ```sh
-docker pull ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.0.0
+docker pull ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.0
 ```
 
 Then start NeuroMyelin with the command below. You can also skip the pull step: `docker run` downloads the image automatically if it is not already installed.
@@ -62,12 +62,42 @@ docker run -d --name neuromyelin \
   --restart unless-stopped --stop-timeout 60 \
   -p 127.0.0.1:8787:8787 \
   -v neuromyelin_data:/data \
-  ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.0.0
+  ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.0
 ```
 
 Docker downloads the public image automatically; no GitHub login is needed.
 This starts **one container**. Keep the named volume: it stores your data and installation identity.
-For Docker Compose, download [compose.yml](compose.yml) and run `docker compose up -d`.
+For Docker Compose, follow the configuration steps below.
+
+#### Docker Compose setup
+
+Download [compose.yml](compose.yml) and [.env.example](.env.example) into the same
+directory, or use the copies in this checkout. From that directory, run:
+
+```sh
+cp -n .env.example .env
+chmod 600 .env
+```
+
+Edit `.env` to set `SELFHOSTED_PUBLIC_URL` and, optionally, `NEUROMYELIN_IMAGE`.
+Keep your existing `.env` when upgrading. Then start the service:
+
+```sh
+docker compose --env-file .env -f compose.yml up -d
+docker compose --env-file .env -f compose.yml logs neuromyelin
+```
+
+The `.env` file is for operator configuration. Keep passwords and access keys in
+private files under `secrets/`, mounted read-only using the examples in Compose.
+Never paste them into `compose.yml`. See [configuration](CONFIGURATION.md).
+The database password, encryption/signing keys and setup token are generated
+automatically on first start and retained privately in the data volume; do not
+create or replace them in `.env`. A default `docker run` installation needs no
+environment file. The mobile app's `.env` is separate from this Docker setup.
+
+For an existing installation, keep the same Compose project and data volume.
+Do not switch an existing `docker run` deployment to Compose without explicitly
+reusing its volume; otherwise it will appear as a new empty installation.
 
 ### 2. Create your account
 
@@ -124,7 +154,8 @@ One Docker image serves both editions. Applying a licence unlocks the additional
 | --- | --- | --- |
 | **Price** | **Free** | **£8/month or £80/year per installation**¹ |
 | Users included | 1 on new installations | 5, with additional seats available |
-| Notes, files, search, lists and collections | Included | Included |
+| Notes, files, search, lists and collections | Up to 100 memories | Unlimited |
+| Imports | 1 a month, up to 25 notes | Unlimited |
 | Browser, macOS desktop and iOS online access | Included | Included |
 | Storage | Your available host storage | Your available host storage |
 | Basic Memory Actions | 2 active actions per user | 50 active actions per user |
@@ -132,14 +163,16 @@ One Docker image serves both editions. Applying a licence unlocks the additional
 | Connected email and calendar | Not included | Included with provider configuration and consent |
 | Roles | Owner; existing household accounts preserved | Administrator, Member and Read only assignment |
 | Owner administrative activity | Not viewable | Member creation, role changes and disabling performed by the owner |
-| Hunter AI chat | Your own provider or Ollama | Your own provider or Ollama |
+| Hunter AI chat and mobile AI Talk | Not included | Your own provider or Ollama |
+| People, vehicle and home pages | Not included | Included, and Ask answers from them and from your reminders |
+| Phone alerts through the NeuroMyelin push relay | Not included | Included |
 | Advanced search and knowledge tools | Not included | Fielded search, verified procedures, learned answers and consolidation |
 | Desktop and iOS offline access | Not included | Included, subject to signed licence validity |
 | Data export | Subject to account permissions | Subject to account permissions |
 
 ¹ **Licence pricing.** Additional users cost **£4/month or £40/year each**, matching your billing period. Monthly and yearly subscriptions unlock the same features. Hosting, storage and AI-provider costs are separate.
 
-When purchasing becomes available, sign in or create a verified account at [My licences](https://app.neuromyelin.com/app/licences) to buy and manage your licence. No paid Cloud subscription is required. Your activation code is emailed to you and available in that account; your local self-hosted login remains separate. Enter the code under **Settings → Installation & licence**. Licensed installations check in daily; access is bounded by the signed licence and verification deadlines. If paid access expires, saved content and history remain, with Hobby limits and existing account permissions applying. Read [licensing, renewal and downgrade behaviour](OPERATIONS.md#upgrade-and-renewal).
+When purchasing becomes available, sign in or create a verified account at [My licences](https://app.neuromyelin.com/app/licences) to buy and manage your licence. No paid Cloud subscription is required. Your activation code is emailed to you and available in that account; your local self-hosted login remains separate. Enter the code under **Settings → Installation & licence**. Licensed installations check in daily; access is bounded by the signed licence and verification deadlines. If paid access expires, saved content and history remain, with Hobby limits and existing account permissions applying. A workspace over 100 memories keeps everything and can still read, export and delete, but cannot add more. Read [licensing, renewal and downgrade behaviour](OPERATIONS.md#upgrade-and-renewal).
 
 ## AI, storage and integrations
 
@@ -150,13 +183,13 @@ Start with the included local storage, then configure what you need:
 - **Email delivery and proxies:** optional administrator settings for your environment.
 - **Connected email and calendar:** licensed features requiring your own provider setup and user consent.
 
-Examples are **commented out by default** in [compose.yml](compose.yml). Follow the [configuration guide](CONFIGURATION.md) for supported settings and limitations. NeuroMyelin Cloud AI credits and hosted push delivery are not included.
+Examples are **commented out by default** in [compose.yml](compose.yml). Follow the [configuration guide](CONFIGURATION.md) for supported settings and limitations. NeuroMyelin Cloud AI credits are not included. Optional generic phone alerts require a configured relay and a compatible mobile app release.
 
 ## What to expect from notifications
 
 Memory Actions run **on your server**, even when every app is closed. Results are saved in **Memory Actions → History** and become available when you reconnect.
 
-**Server-generated push notifications while the mobile app is closed are not included in self-hosting**, for either edition. Previously scheduled local reminder alerts are a separate feature and can still alert on your phone. No NeuroMyelin APNs signing key is required or distributed.
+**Optional phone alerts use the NeuroMyelin push relay and Apple/Google**, for licensed installations. The administrator must configure the relay origin supported by the mobile app release, then each user opts in under Memory Actions settings. Files, memories, emails and results remain on your server; the relay processes only device identifiers, opaque event IDs, generic alerts and delivery metadata. Opening an alert fetches its result directly from your server. No NeuroMyelin APNs/Firebase sending credentials are distributed. Previously scheduled local reminder alerts remain a separate feature. See [configuration](CONFIGURATION.md#optional-mobile-push-relay).
 
 ## Your data, your installation
 

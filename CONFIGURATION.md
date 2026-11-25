@@ -1,5 +1,64 @@
 # Self-hosted server configuration
 
+## Create your local configuration
+
+Place [compose.yml](compose.yml) and [.env.example](.env.example) together. From
+that directory, create your local configuration without replacing an existing one:
+
+```sh
+cp -n .env.example .env
+chmod 600 .env
+```
+
+Edit `.env` for your public URL and optional settings, then run:
+
+```sh
+docker compose --env-file .env -f compose.yml up -d
+```
+
+No passwords or private keys belong in Compose or the supplied `.env` template.
+Put integration credentials in private files under `secrets/` and enable their
+documented read-only mounts. The container generates its database password,
+API key, encryption key, offline signing key and setup token on first start and
+retains them in `/data/state`. Back up that volume; never regenerate those values
+as part of an update. The mobile build's API `.env` setting is unrelated.
+
+Only variables explicitly referenced in Compose reach the container. Public URL,
+image and relay URL work directly from `.env`; optional integration blocks must
+also be uncommented. After editing `.env` or rotating secret files, recreate the
+service with `docker compose --env-file .env -f compose.yml up -d --force-recreate`.
+Keep the same Compose project and data volume when upgrading.
+
+## Optional mobile push relay
+
+With a compatible mobile app and server release (database migration 068 or later),
+set `SELFHOSTED_PUSH_RELAY_URL` to the HTTPS relay origin supplied for that release.
+Leave it unset to disable relay delivery. The mobile app must be built for the
+same relay origin; arbitrary third-party relay addresses are not accepted by the
+published app. Restart the container after changing this setting.
+
+Each user then opts in under **Memory Actions → Settings → Enable phone alerts**
+in the native mobile app. Keep the app open while it receives the verification
+notification. This needs a licence; Hobby installations do not use the relay. No Apple or
+Firebase private sending keys belong in your server or mobile app.
+
+The relay and Apple/Google process device identifiers, opaque event IDs, fixed
+generic notification text, and delivery metadata. Files, memories, emails and
+results stay on your server. Opening an alert retrieves its content directly
+from your server; the phone must be able to reach it. Existing cloud integrations
+you separately enable retain their own data flows.
+
+Use **Disable phone alerts** to opt out. Sign-out also attempts revocation;
+offline revocation is retried when the app reconnects, so generic alerts can
+arrive until revocation completes or the pairing expires (at most thirty days
+without renewal). A delivery already accepted by Apple/Google may still arrive.
+Local scheduled reminder alerts remain independent. General notification inbox
+items are not yet delivered through this Memory Action transport.
+
+The relay is off by default. Use only the origin published with a released,
+deployed relay and compatible mobile app; this documentation alone does not
+make the service available on older releases.
+
 Use [compose.yml](compose.yml). It starts only NeuroMyelin by default. Optional
 Ollama, SFTP, HTTPS S3-compatible storage, SMTP and HTTP proxy settings are
 commented out. Uncomment only the blocks you need, then run:
@@ -15,12 +74,26 @@ Never run two containers against the same data volume.
 
 ## Secrets and environment files
 
-For sensitive values, prefer the documented read-only file mounts. Supported
+For sensitive values, use the documented read-only file mounts. Supported
 secret-file variables are `SMTP_PASSWORD_FILE`, `SFTP_PASSWORD_FILE`,
-`MINIO_SECRET_KEY_FILE`, `R2_SECRET_ACCESS_KEY_FILE`, `HTTP_PROXY_FILE` and
+`MINIO_ACCESS_KEY_FILE`, `MINIO_SECRET_KEY_FILE`, `R2_ACCESS_KEY_ID_FILE`,
+`R2_SECRET_ACCESS_KEY_FILE`, `HTTP_PROXY_FILE` and
 `HTTPS_PROXY_FILE`. Set either the plain variable or its `_FILE` variant, not
 both. A missing/empty file stops startup. Files are read during startup, so
 recreate the container after rotation. Do not commit the `secrets/` directory.
+
+Create the directory with `mkdir -p secrets` and `chmod 700 secrets`. Use a local
+editor or your secret manager to write each required value into its named file;
+set each file to mode `600`. Do not put credentials into shell commands/history.
+For S3 the files are `secrets/s3_access_key` and `secrets/s3_secret_key`; for SMTP,
+`secrets/smtp_password`. Uncomment their matching read-only mounts and `_FILE`
+environment keys in Compose. An ordinary `.env` file is not a secret vault, and
+interpolated secrets would be visible in `docker compose config` and Docker's
+container environment. This template passes file paths instead of secret values.
+
+Access-key-ID file support (`MINIO_ACCESS_KEY_FILE` / `R2_ACCESS_KEY_ID_FILE`)
+requires a server image containing the updated secret-file loader; documentation
+changes alone do not add this support to an older installed image.
 
 The root bootstrap reads host-mounted secret files and writes a private runtime
 environment under `/data/state`, readable by the application account. These
@@ -52,7 +125,7 @@ for supported acceleration configurations.
 New users use this provider by default when configured. Existing users can
 select **Settings → Account → AI provider → Ollama (your server)**, choose an
 installed model, test and save. Explicit per-user disabled/alternative provider
-preferences remain respected. It works with Hobby and licensed installations.
+preferences remain respected. Hunter chat and AI Talk need a licence.
 The configured endpoint is enforced on the backend for Ollama settings, tests
 and execution; the user cannot replace it with a different internal address.
 
