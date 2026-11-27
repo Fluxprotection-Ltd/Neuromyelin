@@ -52,7 +52,7 @@ The customer image includes the web app, API, scheduler, database, file storage,
 **Optional: download the image first.** No GitHub login is needed. Docker selects the AMD64 or ARM64 version for your machine.
 
 ```sh
-docker pull ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.1
+docker pull ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.2
 ```
 
 Then start NeuroMyelin with the command below. You can also skip the pull step: `docker run` downloads the image automatically if it is not already installed.
@@ -62,7 +62,7 @@ docker run -d --name neuromyelin \
   --restart unless-stopped --stop-timeout 60 \
   -p 127.0.0.1:8787:8787 \
   -v neuromyelin_data:/data \
-  ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.1
+  ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.2
 ```
 
 Docker downloads the public image automatically; no GitHub login is needed.

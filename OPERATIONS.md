@@ -56,7 +56,7 @@ Use a cold backup to keep PostgreSQL, files and encryption keys consistent:
 ```sh
 docker stop neuromyelin
 docker run --rm --volumes-from neuromyelin \
-  --entrypoint tar ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.1 \
+  --entrypoint tar ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.2 \
   -czf - -C /data . > neuromyelin-backup.tar.gz
 docker start neuromyelin
 ```
@@ -68,7 +68,7 @@ Restore into a **new, empty** volume, then start one container using that volume
 
 ```sh
 docker run --rm -i -v neuromyelin_restored:/data \
-  --entrypoint tar ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.1 \
+  --entrypoint tar ghcr.io/fluxprotection-ltd/neuromyelin-selfhosted:1.2.2 \
   -xzf - -C /data . < neuromyelin-backup.tar.gz
 ```
 
